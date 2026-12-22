@@ -1,4 +1,4 @@
-name: Publish to npm
+name: Publish to NPM
 
 on:
   release:
@@ -37,6 +37,4 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      # Trusted publishing: the package must list this repository and workflow
-      # (publish.yml) as a trusted publisher on npmjs.com. No token is stored here.
       - run: npm publish dist/*.tgz --access public --provenance
