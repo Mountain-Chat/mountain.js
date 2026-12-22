@@ -1,5 +1,5 @@
 {
-  "name": "mountain",
+  "name": "mountain.js",
   "version": "0.1.0",
   "description": "Official JavaScript SDK for Mountain Chat",
   "main": "index.js",
