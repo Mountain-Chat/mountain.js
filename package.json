@@ -1,12 +1,12 @@
 {
   "name": "@mountain-chat/mountain.js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An Official JavaScript SDK for Mountain Chat",
   "keywords": [
     "mountain",
     "mountain chat"
   ],
-  "homepage": "https://github.com/Mountain-Chat/mountain.js#readme",
+  "homepage": "https://docs.mountain.rustdactyl.tech/developers/javascript",
   "bugs": {
     "url": "https://github.com/Mountain-Chat/mountain.js/issues"
   },
