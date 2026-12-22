@@ -1,6 +1,6 @@
 # mountain.js
 
-The official JavaScript SDK for [Mountain](https://github.com/Mountain-Chat). It talks to
+The official JavaScript SDK for [Mountain](https://mountain.rustdactyl.tech). It talks to
 Mountain's public HTTP API and WebSocket gateway. Requires Node.js 22 or newer.
 
 > **Early release.** Mountain's API is still being built, so this library covers only what
