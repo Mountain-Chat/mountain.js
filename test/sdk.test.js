@@ -1,0 +1,101 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const { Client, Gateway, APIError, GatewayError, MountainError } = require('..');
+
+const TOKEN = 'secret-token';
+
+function server() {
+  const s = http.createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/v1') return res.end(JSON.stringify({ name: 'Mountain API', version: 1 }));
+    if (req.url === '/v1/healthz') return res.end(JSON.stringify({ status: 'ok' }));
+    if (req.url === '/v1/auth/me') {
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) {
+        res.statusCode = 401;
+        return res.end(JSON.stringify({ error: { code: 'unauthorized', message: 'A valid bearer token is required.' } }));
+      }
+      return res.end(JSON.stringify({ id: 'bot_1', type: 'bot', scopes: ['identity:read'] }));
+    }
+    res.statusCode = 404;
+    return res.end('{}');
+  });
+  return new Promise((resolve) => s.listen(0, '127.0.0.1', () => resolve([s, `http://127.0.0.1:${s.address().port}`])));
+}
+
+class FakeSocket {
+  static last = null;
+  constructor(url, options) {
+    this.url = url;
+    this.options = options;
+    this.readyState = 1;
+    this.sent = [];
+    this.handlers = {};
+    FakeSocket.last = this;
+    setImmediate(() => this.emit('message', { data: JSON.stringify({ op: 'ready', d: { session_id: 's1', heartbeat_interval: 30000 } }) }));
+  }
+  addEventListener(name, fn) { (this.handlers[name] ||= []).push(fn); }
+  emit(name, payload) { (this.handlers[name] || []).forEach((fn) => fn(payload)); }
+  send(text) { this.sent.push(JSON.parse(text)); }
+  close() { this.readyState = 3; this.emit('close', {}); }
+}
+
+test('HTTP endpoints', async () => {
+  const [s, base] = await server();
+  try {
+    const client = new Client(base, TOKEN);
+    assert.equal((await client.discover()).name, 'Mountain API');
+    assert.equal(await client.health(), true);
+    assert.equal((await client.me()).type, 'bot');
+  } finally {
+    s.close();
+  }
+});
+
+test('API errors carry status and code', async () => {
+  const [s, base] = await server();
+  try {
+    await assert.rejects(new Client(base, 'wrong').me(), (e) => e instanceof APIError && e.status === 401 && e.code === 'unauthorized');
+  } finally {
+    s.close();
+  }
+});
+
+test('gateway ready, sending helpers and token header', async () => {
+  const gateway = new Gateway('https://example.com/api', TOKEN, { WebSocket: FakeSocket });
+  const ready = await gateway.connect();
+  assert.equal(ready.session_id, 's1');
+  assert.equal(FakeSocket.last.url, 'wss://example.com/api/v1/gateway');
+  assert.equal(FakeSocket.last.options.headers.Authorization, `Bearer ${TOKEN}`);
+  gateway.sendDm('c1', '  hi  ');
+  gateway.typingStart('c1');
+  gateway.setPresence('idle');
+  assert.deepEqual(FakeSocket.last.sent, [
+    { op: 'dm_send', d: { channel_id: 'c1', content: 'hi' } },
+    { op: 'typing_start', d: { channel_id: 'c1' } },
+    { op: 'presence_update', d: { status: 'idle' } },
+  ]);
+  const seen = [];
+  gateway.on('dm_message', (d) => seen.push(d));
+  FakeSocket.last.emit('message', { data: JSON.stringify({ op: 'dm_message', d: { content: 'yo' } }) });
+  assert.deepEqual(seen, [{ content: 'yo' }]);
+  gateway.close();
+});
+
+test('validation, URL rules and token secrecy', async () => {
+  const gateway = new Gateway('http://api.example.com', TOKEN, { WebSocket: FakeSocket });
+  assert.equal(gateway.url, 'ws://api.example.com/v1/gateway');
+  await gateway.connect();
+  assert.throws(() => gateway.sendDm('c1', '   '), RangeError);
+  assert.throws(() => gateway.sendDm('c1', 'x'.repeat(4001)), RangeError);
+  assert.throws(() => gateway.setPresence('busy'), RangeError);
+  gateway.close();
+  for (const bad of ['ftp://x', 'example.com', 'https://u:p@example.com', 'https://x.com/?a=1']) {
+    assert.throws(() => new Client(bad), MountainError);
+  }
+  assert.ok(!String(new Client('https://example.com', TOKEN)).includes(TOKEN));
+  assert.throws(() => new Client('https://example.com').gateway(), MountainError);
+  assert.throws(() => new Gateway('https://example.com', ''), GatewayError);
+});
