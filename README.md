@@ -1,15 +1,15 @@
 # mountain.js
 
-Official JavaScript SDK for Mountain Chat.
+An Official JavaScript SDK for Mountain Chat.
 
 ## Installation
 
 ```sh
-npm install mountain.js
+npm install @mountain-chat/mountain.js
 ```
 
 ## Usage
 
 ```js
-const mountain = require('mountain.js');
+const mountain = require('@mountain-chat/mountain.js');
 ```
