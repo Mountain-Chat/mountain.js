@@ -1,0 +1,17 @@
+{
+  "name": "mountain.js",
+  "version": "0.0.1",
+  "description": "Official JavaScript SDK for Mountain Chat",
+  "main": "index.js",
+  "type": "commonjs",
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mountain-Chat/mountain.js.git"
+  }
+}
