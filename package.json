@@ -1,17 +1,29 @@
 {
   "name": "mountain.js",
   "version": "0.1.0",
-  "description": "Official JavaScript SDK for Mountain Chat",
-  "main": "index.js",
+  "description": "An Official JavaScript SDK for Mountain Chat",
+  "keywords": [
+    "mountain",
+    "mountain chat"
+  ],
+  "homepage": "https://github.com/Mountain-Chat/mountain.js#readme",
+  "bugs": {
+    "url": "https://github.com/Mountain-Chat/mountain.js/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mountain-Chat/mountain.js.git"
+  },
+  "license": "MIT",
+  "author": "Mountain Chat",
   "type": "commonjs",
+  "main": "index.js",
   "files": [
     "index.js",
     "README.md",
     "LICENSE"
   ],
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Mountain-Chat/mountain.js.git"
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
   }
 }
