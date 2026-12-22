@@ -1,6 +1,6 @@
 {
   "name": "@mountain-chat/mountain.js",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "An Official JavaScript SDK for Mountain Chat",
   "maintainers": [
     {
@@ -37,7 +37,6 @@
     "node": ">=22"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   }
 }
