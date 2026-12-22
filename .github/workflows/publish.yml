@@ -1,4 +1,4 @@
-name: Publish to NPM
+name: Publish to NPM & GitHub Packages
 
 on:
   release:
@@ -22,7 +22,7 @@ jobs:
           name: dist
           path: "*.tgz"
 
-  publish:
+  publish-npm:
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -37,4 +37,24 @@ jobs:
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
-      - run: npm publish ./dist/*.tgz --access public --provenance
+      - run: npm publish ./dist/*.tgz --access public --provenance --registry https://registry.npmjs.org
+
+  publish-github:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@mountain-chat"
+      - run: npm publish ./dist/*.tgz --registry https://npm.pkg.github.com
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
