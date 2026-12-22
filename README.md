@@ -1,6 +1,11 @@
 # mountain.js
 
-An Official JavaScript SDK for Mountain Chat.
+The official JavaScript SDK for [Mountain](https://github.com/Mountain-Chat). It talks to
+Mountain's public HTTP API and WebSocket gateway. Requires Node.js 22 or newer.
+
+> **Early release.** Mountain's API is still being built, so this library covers only what
+> the API offers today: discovery, health, token identity, and the gateway (heartbeat,
+> direct messages, typing and presence). It will grow with the API.
 
 ## Installation
 
@@ -10,6 +15,44 @@ npm install @mountain-chat/mountain.js
 
 ## Usage
 
+Pass the API address you use (`https://api.<domain>` or `https://<domain>/api`) and a bearer token.
+
 ```js
-const mountain = require('@mountain-chat/mountain.js');
+const { Client } = require('@mountain-chat/mountain.js');
+
+const client = new Client('https://api.example.com', process.env.MOUNTAIN_TOKEN);
+
+console.log(await client.discover());
+console.log(await client.me()); // { id, type: 'user' | 'bot', scopes: [...] }
+
+const gateway = client.gateway();
+gateway.on('dm_message', (message) => console.log(message));
+await gateway.connect(); // heartbeats are sent for you
+gateway.setPresence('online');
 ```
+
+Gateway helpers: `sendDm(channelId, content)`, `typingStart`, `typingStop`,
+`setPresence(status)` (`online`, `idle`, `dnd`, `invisible`) and `send(op, data)` for raw
+events. Every event is also emitted as `event` with `{ op, d }`.
+
+The gateway authenticates with an `Authorization` header. Node's built-in WebSocket can send
+it, but browsers cannot, so use the gateway from a server-side process (or pass a WebSocket
+class such as the `ws` package as the `WebSocket` option).
+
+Errors derive from `MountainError`: `APIError` (has `status` and `code`) and `GatewayError`.
+Keep tokens out of source code and logs; the library never prints them.
+
+## Development
+
+```sh
+npm test
+```
+
+## Publishing
+
+Releases are published by `.github/workflows/publish.yml` when a GitHub release is
+published, using npm trusted publishing (no token is stored in the repository).
+
+## License
+
+MIT
