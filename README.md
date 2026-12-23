@@ -31,7 +31,8 @@ async function main() {
   console.log(await bot.me());
   console.log(await bot.channels());
   await bot.connect();
-  bot.sendMessage('CHANNEL_ID', 'Hello from my bot!');
+  bot.sendMessage('GROUP_CHANNEL_ID', 'Hello in a group!');
+  bot.sendDm('INSTALLED_BOT_DM_ID', 'Hello in a private DM!');
 }
 main().catch(console.error);
 ```
@@ -64,8 +65,9 @@ automatically sends heartbeats and emits `event` plus an event named after each 
 
 ```js
 await bot.connect();
-bot.sendMessage('CHANNEL_ID', 'A normal message');
-bot.sendMessage('CHANNEL_ID', 'A private response', { ephemeral: true });
+bot.sendMessage('GROUP_CHANNEL_ID', 'A group message');
+bot.sendDm('INSTALLED_BOT_DM_ID', 'A direct message');
+bot.sendDm('INSTALLED_BOT_DM_ID', 'A private ephemeral response', { ephemeral: true });
 ```
 
 Ephemeral messages are delivered only to the other DM participant, are not stored in
@@ -76,7 +78,7 @@ Messages beginning with the configured command prefix are emitted as `command_me
 events with parsed `command.name`, `command.arguments`, and `command.prefix` fields.
 The default prefix is `/`; use `await bot.commandPrefix('!')` to choose another prefix.
 
-Bots may DM only users who installed them for personal use. Bots cannot send unsolicited
+Use `sendMessage` for group conversations and `sendDm` for one-to-one DMs. Bots may DM only users who installed them for personal use. Bots cannot send unsolicited
 direct messages. Server-installed bots follow the server's channel permissions.
 
 ## Errors and security
