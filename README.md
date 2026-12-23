@@ -70,9 +70,9 @@ bot.sendDm('INSTALLED_BOT_DM_ID', 'A direct message');
 bot.sendDm('INSTALLED_BOT_DM_ID', 'A private ephemeral response', { ephemeral: true });
 ```
 
-Ephemeral messages are delivered only to the other DM participant, are not stored in
-message history, and expire from the live client after 15 minutes. Attachments are not
-currently supported on ephemeral messages.
+Ephemeral messages are delivered only to the other DM participant and are not stored in
+message history. Events include `expires_at`; recipient clients should remove the message
+when it expires (15 minutes after delivery). Attachments are not currently supported.
 
 Messages beginning with the configured command prefix are emitted as `command_message`
 events with parsed `command.name`, `command.arguments`, and `command.prefix` fields.
