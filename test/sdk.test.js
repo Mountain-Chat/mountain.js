@@ -3,6 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { Bot, Client, Gateway, APIError, GatewayError, MountainError } = require('..');
 
 const TOKEN = 'secret-token';
@@ -139,4 +142,23 @@ test('sendMessage supports ephemeral messages', () => {
     d: { channel_id: 'c1', content: 'secret reply', ephemeral: true },
   });
   gateway.close();
+});
+
+
+test('Bot loads MOUNTAIN_BOT_TOKEN from a project .env file', () => {
+  const cwd = process.cwd();
+  const previous = process.env.MOUNTAIN_BOT_TOKEN;
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mountain-sdk-'));
+  try {
+    delete process.env.MOUNTAIN_BOT_TOKEN;
+    fs.writeFileSync(path.join(temp, '.env'), 'MOUNTAIN_BOT_TOKEN=dotenv-token\\n');
+    process.chdir(temp);
+    const bot = new Bot();
+    assert.equal(bot._token, 'dotenv-token');
+  } finally {
+    process.chdir(cwd);
+    if (previous === undefined) delete process.env.MOUNTAIN_BOT_TOKEN;
+    else process.env.MOUNTAIN_BOT_TOKEN = previous;
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
 });
