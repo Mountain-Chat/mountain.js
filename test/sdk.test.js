@@ -87,10 +87,12 @@ test('gateway ready, sending helpers and token header', async () => {
   gateway.sendDm('c1', '  hi  ', { ephemeral: true });
   gateway.typingStart('c1');
   gateway.setPresence('idle');
+  gateway.sendMessage('group_1', 'group message', { ephemeral: true });
   assert.deepEqual(FakeSocket.last.sent, [
     { op: 'dm_send', d: { channel_id: 'c1', content: 'hi', ephemeral: true } },
     { op: 'typing_start', d: { channel_id: 'c1' } },
     { op: 'presence_update', d: { status: 'idle' } },
+    { op: 'message_send', d: { channel_id: 'group_1', content: 'group message', ephemeral: true } },
   ]);
   const seen = [];
   gateway.on('dm_message', (d) => seen.push(d));
@@ -133,10 +135,10 @@ test('Bot defaults to Mountain and reads MOUNTAIN_BOT_TOKEN', () => {
   delete process.env.MOUNTAIN_BOT_TOKEN;
 });
 
-test('sendMessage supports ephemeral messages', () => {
+test('sendDm supports ephemeral messages', () => {
   const gateway = new Gateway('https://example.com', TOKEN, { WebSocket: FakeSocket });
   gateway._socket = new FakeSocket([]);
-  gateway.sendMessage('c1', 'secret reply', { ephemeral: true });
+  gateway.sendDm('c1', 'secret reply', { ephemeral: true });
   assert.deepEqual(gateway._socket.sent[0], {
     op: 'dm_send',
     d: { channel_id: 'c1', content: 'secret reply', ephemeral: true },
