@@ -38,7 +38,7 @@ Resource helpers: `user(userId)`, `channels()`, `channel(channelId)`, and `messa
 
 Gateway helpers: `sendDm(channelId, content)`, `typingStart`, `typingStop`,
 `setPresence(status)` (`online`, `idle`, `dnd`, `invisible`) and `send(op, data)` for raw
-events. Every event is also emitted as `event` with `{ op, d }`. A bot may DM only a human who installed it for personal use and only in a channel where the bot is a member; unsolicited DMs are not permitted.
+events. Every event is also emitted as `event` with `{ op, d }`. Typing and presence operations require a user token. A bot may DM only a human who installed it for personal use and only in a channel where the bot is a member; unsolicited DMs are not permitted.
 
 The gateway authenticates with an `Authorization` header. Node's built-in WebSocket can send
 it, but browsers cannot, so use the gateway from a server-side process (or pass a WebSocket
