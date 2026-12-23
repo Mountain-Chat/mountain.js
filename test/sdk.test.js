@@ -14,6 +14,7 @@ function server() {
     if (req.url === '/v1/healthz') return res.end(JSON.stringify({ status: 'ok' }));
     if (req.url === '/v1/users/peer_1') return res.end(JSON.stringify({ user: { id: 'peer_1', username: 'peer' } }));
     if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm' }] }));
+    if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm' } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
     if (req.url === '/v1/auth/me') {
       if (req.headers.authorization !== `Bearer ${TOKEN}`) {
@@ -54,6 +55,7 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.me()).type, 'bot');
     assert.equal((await client.user('peer_1')).username, 'peer');
     assert.equal((await client.channels())[0].id, 'c1');
+    assert.equal((await client.channel('c1')).kind, 'dm');
     assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
   } finally {
     s.close();
