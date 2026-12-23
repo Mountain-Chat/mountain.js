@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.4.0
 
-- Add public-profile, conversation list/detail, and recent-message API helpers.
-- Validate identifiers and message-history limits before making requests.
-- Document installed-bot direct-message requirements.
-- Add Node.js 22/24 CI coverage.
+- Add the beginner-friendly `Bot()` interface and keep `Client` as a compatibility alias.
+- Load `MOUNTAIN_BOT_TOKEN` automatically from environment variables or `.env` using dotenv.
+- Default to https://mountain.rustdactyl.tech while allowing custom server URLs.
+- Add recipient-only ephemeral messages and bot command-prefix helpers.
+- Forward gateway event subscriptions through the Bot instance.
