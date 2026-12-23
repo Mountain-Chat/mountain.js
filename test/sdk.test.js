@@ -153,7 +153,7 @@ test('Bot loads MOUNTAIN_BOT_TOKEN from a project .env file', () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mountain-sdk-'));
   try {
     delete process.env.MOUNTAIN_BOT_TOKEN;
-    fs.writeFileSync(path.join(temp, '.env'), 'MOUNTAIN_BOT_TOKEN=dotenv-token\\n');
+    fs.writeFileSync(path.join(temp, '.env'), 'MOUNTAIN_BOT_TOKEN=dotenv-token\n');
     process.chdir(temp);
     const bot = new Bot();
     assert.equal(bot._token, 'dotenv-token');
