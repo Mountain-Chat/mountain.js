@@ -23,15 +23,17 @@ const { Bot } = require('@mountain-chat/mountain.js');
 
 const bot = new Bot(); // reads MOUNTAIN_BOT_TOKEN automatically
 
-console.log(await bot.me());
-console.log(await bot.channels());
-
 bot.on('command_message', (message) => {
   console.log(message.command.name, message.command.arguments);
 });
 
-await bot.connect();
-bot.sendMessage('CHANNEL_ID', 'Hello from my bot!');
+async function main() {
+  console.log(await bot.me());
+  console.log(await bot.channels());
+  await bot.connect();
+  bot.sendMessage('CHANNEL_ID', 'Hello from my bot!');
+}
+main().catch(console.error);
 ```
 
 Pass a token explicitly when preferred:
