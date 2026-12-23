@@ -12,6 +12,9 @@ function server() {
     res.setHeader('Content-Type', 'application/json');
     if (req.url === '/v1') return res.end(JSON.stringify({ name: 'Mountain API', version: 1 }));
     if (req.url === '/v1/healthz') return res.end(JSON.stringify({ status: 'ok' }));
+    if (req.url === '/v1/users/peer_1') return res.end(JSON.stringify({ user: { id: 'peer_1', username: 'peer' } }));
+    if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm' }] }));
+    if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
     if (req.url === '/v1/auth/me') {
       if (req.headers.authorization !== `Bearer ${TOKEN}`) {
         res.statusCode = 401;
@@ -49,6 +52,9 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.discover()).name, 'Mountain API');
     assert.equal(await client.health(), true);
     assert.equal((await client.me()).type, 'bot');
+    assert.equal((await client.user('peer_1')).username, 'peer');
+    assert.equal((await client.channels())[0].id, 'c1');
+    assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
   } finally {
     s.close();
   }
@@ -98,4 +104,12 @@ test('validation, URL rules and token secrecy', async () => {
   assert.ok(!String(new Client('https://example.com', TOKEN)).includes(TOKEN));
   assert.throws(() => new Client('https://example.com').gateway(), MountainError);
   assert.throws(() => new Gateway('https://example.com', ''), GatewayError);
+});
+
+
+test('resource methods validate identifiers and pagination limits', async () => {
+  const client = new Client('https://example.com', TOKEN);
+  await assert.rejects(client.user(''), TypeError);
+  await assert.rejects(client.channel(''), TypeError);
+  await assert.rejects(client.messages('c1', { limit: 101 }), RangeError);
 });
