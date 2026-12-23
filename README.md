@@ -31,7 +31,6 @@ console.log(await client.messages('CHANNEL_ID', { limit: 50 }));
 const gateway = client.gateway();
 gateway.on('dm_message', (message) => console.log(message));
 await gateway.connect(); // heartbeats are sent for you
-gateway.setPresence('online');
 ```
 
 Resource helpers: `user(userId)`, `channels()`, `channel(channelId)`, and `messages(channelId, { limit: 50 })`. Profile and conversation access is scope- and membership-checked by the server; message reads return the latest 1–100 messages.
