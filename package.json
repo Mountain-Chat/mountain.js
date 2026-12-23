@@ -2,18 +2,46 @@
   "name": "@mountain-chat/mountain.js",
   "version": "0.4.0",
   "description": "An easy-to-use JavaScript SDK for Mountain Chat",
-  "maintainers": [{ "name": "Mountain Chat", "email": "mountainchat@outlook.com" }],
-  "keywords": ["mountain", "mountain chat", "sdk"],
+  "maintainers": [
+    {
+      "name": "Mountain Chat",
+      "email": "mountainchat@outlook.com"
+    }
+  ],
+  "keywords": [
+    "mountain",
+    "mountain chat",
+    "sdk"
+  ],
   "homepage": "https://docs.mountain.rustdactyl.tech/developers/javascript",
-  "bugs": { "url": "https://github.com/Mountain-Chat/mountain.js/issues" },
-  "repository": { "type": "git", "url": "https://github.com/Mountain-Chat/mountain.js" },
+  "bugs": {
+    "url": "https://github.com/Mountain-Chat/mountain.js/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mountain-Chat/mountain.js"
+  },
   "license": "MIT",
   "author": "Mountain Chat",
   "type": "commonjs",
   "main": "index.js",
-  "files": ["index.js", "lib/", "README.md", "LICENSE"],
-  "scripts": { "test": "node --test" },
-  "engines": { "node": ">=22" },
-  "dependencies": { "dotenv": "^16.4.7" },
-  "publishConfig": { "access": "public" }
+  "files": [
+    "index.js",
+    "lib/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "ws": "^8.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }
