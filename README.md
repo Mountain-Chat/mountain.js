@@ -1,50 +1,86 @@
 # mountain.js
 
-The official JavaScript SDK for [Mountain](https://mountain.rustdactyl.tech). It talks to
-Mountain's public HTTP API and WebSocket gateway. Requires Node.js 22 or newer.
+The official JavaScript SDK for [Mountain](https://mountain.rustdactyl.tech). Requires
+Node.js 22 or newer.
 
-> **Early release.** Mountain's API is still being built, so this library covers only what
-> the API offers today: discovery, health, token identity, and the gateway (heartbeat,
-> direct messages, typing and presence). It will grow with the API.
-
-## Installation
+## Install
 
 ```sh
 npm install @mountain-chat/mountain.js
 ```
 
-## Usage
+The SDK loads `MOUNTAIN_BOT_TOKEN` from the process environment or a local `.env`
+file automatically with dotenv. Keep `.env` out of version control.
 
-Pass the API address you use (`https://api.<domain>` or `https://<domain>/api`) and a bearer token.
-
-```js
-const { Client } = require('@mountain-chat/mountain.js');
-
-const client = new Client('https://api.example.com', process.env.MOUNTAIN_TOKEN);
-
-console.log(await client.discover());
-console.log(await client.me()); // { id, type: 'user' | 'bot', scopes: [...] }
-console.log(await client.user('USER_ID'));
-console.log(await client.channels());
-console.log(await client.messages('CHANNEL_ID', { limit: 50 }));
-
-const gateway = client.gateway();
-gateway.on('dm_message', (message) => console.log(message));
-await gateway.connect(); // heartbeats are sent for you
+```dotenv
+MOUNTAIN_BOT_TOKEN=mtc_your_bot_token
 ```
 
-Resource helpers: `user(userId)`, `channels()`, `channel(channelId)`, and `messages(channelId, { limit: 50 })`. Profile and conversation access is scope- and membership-checked by the server; message reads return the latest 1–100 messages.
+## Quick start
 
-Gateway helpers: `sendDm(channelId, content)`, `typingStart`, `typingStop`,
-`setPresence(status)` (`online`, `idle`, `dnd`, `invisible`) and `send(op, data)` for raw
-events. Every event is also emitted as `event` with `{ op, d }`. Typing and presence operations require a user token. A bot may DM only a human who installed it for personal use and only in a channel where the bot is a member; unsolicited DMs are not permitted.
+```js
+const { Bot } = require('@mountain-chat/mountain.js');
 
-The gateway authenticates with an `Authorization` header. Node's built-in WebSocket can send
-it, but browsers cannot, so use the gateway from a server-side process (or pass a WebSocket
-class such as the `ws` package as the `WebSocket` option).
+const bot = new Bot(); // reads MOUNTAIN_BOT_TOKEN automatically
 
-Errors derive from `MountainError`: `APIError` (has `status` and `code`) and `GatewayError`.
-Keep tokens out of source code and logs; the library never prints them.
+console.log(await bot.me());
+console.log(await bot.channels());
+
+bot.on('command_message', (message) => {
+  console.log(message.command.name, message.command.arguments);
+});
+
+await bot.connect();
+bot.sendMessage('CHANNEL_ID', 'Hello from my bot!');
+```
+
+Pass a token explicitly when preferred:
+
+```js
+const bot = new Bot('mtc_your_bot_token');
+```
+
+The default API address is `https://mountain.rustdactyl.tech`. For a self-hosted or
+development server, override it:
+
+```js
+const bot = new Bot({ token: process.env.MOUNTAIN_BOT_TOKEN, baseUrl: 'https://chat.example.com/api' });
+```
+
+## API helpers
+
+- `bot.discover()`, `bot.health()`, `bot.me()`
+- `bot.user(userId)`
+- `bot.channels()`, `bot.channel(channelId)`, `bot.messages(channelId, { limit: 50 })`
+- `bot.commandPrefix()` reads the current prefix; `bot.commandPrefix('!')` updates it.
+  The default prefix is `/`.
+
+HTTP methods return promises, as is idiomatic in JavaScript. The WebSocket gateway
+automatically sends heartbeats and emits `event` plus an event named after each opcode.
+
+## Messages and commands
+
+```js
+await bot.connect();
+bot.sendMessage('CHANNEL_ID', 'A normal message');
+bot.sendMessage('CHANNEL_ID', 'A private response', { ephemeral: true });
+```
+
+Ephemeral messages are delivered only to the other DM participant, are not stored in
+message history, and expire from the live client after 15 minutes. Attachments are not
+currently supported on ephemeral messages.
+
+Messages beginning with the configured command prefix are emitted as `command_message`
+events with parsed `command.name`, `command.arguments`, and `command.prefix` fields.
+The default prefix is `/`; use `await bot.commandPrefix('!')` to choose another prefix.
+
+Bots may DM only users who installed them for personal use. Bots cannot send unsolicited
+direct messages. Server-installed bots follow the server's channel permissions.
+
+## Errors and security
+
+Errors derive from `MountainError`: `APIError` exposes `status` and `code`;
+`GatewayError` describes gateway failures. The SDK never prints bearer tokens.
 
 ## Development
 
@@ -54,8 +90,7 @@ npm test
 
 ## Publishing
 
-Releases are published by `.github/workflows/publish.yml` when a GitHub release is
-published, using npm trusted publishing (no token is stored in the repository).
+Releases are published by the GitHub release workflow using npm trusted publishing.
 
 ## License
 
