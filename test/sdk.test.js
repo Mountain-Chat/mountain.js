@@ -85,7 +85,7 @@ test('gateway ready, sending helpers and token header', async () => {
   gateway.typingStart('c1');
   gateway.setPresence('idle');
   assert.deepEqual(FakeSocket.last.sent, [
-    { op: 'message_send', d: { channel_id: 'c1', content: 'hi', ephemeral: true } },
+    { op: 'dm_send', d: { channel_id: 'c1', content: 'hi', ephemeral: true } },
     { op: 'typing_start', d: { channel_id: 'c1' } },
     { op: 'presence_update', d: { status: 'idle' } },
   ]);
