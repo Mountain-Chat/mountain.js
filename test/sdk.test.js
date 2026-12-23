@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { Client, Gateway, APIError, GatewayError, MountainError } = require('..');
+const { Bot, Client, Gateway, APIError, GatewayError, MountainError } = require('..');
 
 const TOKEN = 'secret-token';
 
@@ -16,6 +16,8 @@ function server() {
     if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm' }] }));
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm' } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
+    if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
+    if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
     if (req.url === '/v1/auth/me') {
       if (req.headers.authorization !== `Bearer ${TOKEN}`) {
         res.statusCode = 401;
@@ -49,7 +51,7 @@ class FakeSocket {
 test('HTTP endpoints', async () => {
   const [s, base] = await server();
   try {
-    const client = new Client(base, TOKEN);
+    const client = new Bot(TOKEN, { baseUrl: base });
     assert.equal((await client.discover()).name, 'Mountain API');
     assert.equal(await client.health(), true);
     assert.equal((await client.me()).type, 'bot');
@@ -57,6 +59,8 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.channels())[0].id, 'c1');
     assert.equal((await client.channel('c1')).kind, 'dm');
     assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
+    assert.equal(await client.commandPrefix(), '/');
+    assert.equal(await client.commandPrefix('!'), '!');
   } finally {
     s.close();
   }
@@ -77,11 +81,11 @@ test('gateway ready, sending helpers and token header', async () => {
   assert.equal(ready.session_id, 's1');
   assert.equal(FakeSocket.last.url, 'wss://example.com/api/v1/gateway');
   assert.equal(FakeSocket.last.options.headers.Authorization, `Bearer ${TOKEN}`);
-  gateway.sendDm('c1', '  hi  ');
+  gateway.sendDm('c1', '  hi  ', { ephemeral: true });
   gateway.typingStart('c1');
   gateway.setPresence('idle');
   assert.deepEqual(FakeSocket.last.sent, [
-    { op: 'dm_send', d: { channel_id: 'c1', content: 'hi' } },
+    { op: 'message_send', d: { channel_id: 'c1', content: 'hi', ephemeral: true } },
     { op: 'typing_start', d: { channel_id: 'c1' } },
     { op: 'presence_update', d: { status: 'idle' } },
   ]);
@@ -100,11 +104,11 @@ test('validation, URL rules and token secrecy', async () => {
   assert.throws(() => gateway.sendDm('c1', 'x'.repeat(4001)), RangeError);
   assert.throws(() => gateway.setPresence('busy'), RangeError);
   gateway.close();
-  for (const bad of ['ftp://x', 'example.com', 'https://u:p@example.com', 'https://x.com/?a=1']) {
-    assert.throws(() => new Client(bad), MountainError);
+  for (const bad of ['ftp://x', 'https://u:p@example.com', 'https://x.com/?a=1']) {
+    assert.throws(() => new Bot({ baseUrl: bad }), MountainError);
   }
-  assert.ok(!String(new Client('https://example.com', TOKEN)).includes(TOKEN));
-  assert.throws(() => new Client('https://example.com').gateway(), MountainError);
+  assert.ok(!String(new Bot(TOKEN)).includes(TOKEN));
+  assert.throws(() => new Bot({ token: '' }).gateway(), MountainError);
   assert.throws(() => new Gateway('https://example.com', ''), GatewayError);
 });
 
@@ -114,4 +118,25 @@ test('resource methods validate identifiers and pagination limits', async () => 
   await assert.rejects(client.user(''), TypeError);
   await assert.rejects(client.channel(''), TypeError);
   await assert.rejects(client.messages('c1', { limit: 101 }), RangeError);
+});
+
+
+test('Bot defaults to Mountain and reads MOUNTAIN_BOT_TOKEN', () => {
+  process.env.MOUNTAIN_BOT_TOKEN = TOKEN;
+  const bot = new Bot();
+  assert.equal(bot.baseUrl, 'https://mountain.rustdactyl.tech/api');
+  assert.ok(!String(bot).includes(TOKEN));
+  assert.equal(new Bot('explicit-token')._token, 'explicit-token');
+  delete process.env.MOUNTAIN_BOT_TOKEN;
+});
+
+test('sendMessage supports ephemeral messages', () => {
+  const gateway = new Gateway('https://example.com', TOKEN, { WebSocket: FakeSocket });
+  gateway._socket = new FakeSocket([]);
+  gateway.sendMessage('c1', 'secret reply', { ephemeral: true });
+  assert.deepEqual(gateway._socket.sent[0], {
+    op: 'message_send',
+    d: { channel_id: 'c1', content: 'secret reply', ephemeral: true },
+  });
+  gateway.close();
 });
