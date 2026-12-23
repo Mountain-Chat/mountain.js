@@ -135,7 +135,7 @@ test('sendMessage supports ephemeral messages', () => {
   gateway._socket = new FakeSocket([]);
   gateway.sendMessage('c1', 'secret reply', { ephemeral: true });
   assert.deepEqual(gateway._socket.sent[0], {
-    op: 'message_send',
+    op: 'dm_send',
     d: { channel_id: 'c1', content: 'secret reply', ephemeral: true },
   });
   gateway.close();
