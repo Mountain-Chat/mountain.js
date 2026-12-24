@@ -22,6 +22,16 @@ function server() {
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', title: 'Direct Message', members: [{ id: 'bot_1', bot: true }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
 
+    if (req.url === '/v1/bot/commands' && req.method === 'PUT') {
+      let body = ''; req.on('data', chunk => body += chunk);
+      req.on('end', () => res.end(JSON.stringify({ registered: JSON.parse(body).commands.length })));
+      return;
+    }
+    if (req.url === '/v1/bot/logs' && req.method === 'POST') {
+      let body = ''; req.on('data', chunk => body += chunk);
+      req.on('end', () => { res.statusCode = 201; res.end(JSON.stringify({ logged: true })); });
+      return;
+    }
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
     if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
     if (req.url === '/v1/auth/me') {
@@ -221,7 +231,7 @@ test('Bot commands support decorator-style registration and REST replies', async
       seen.push(ctx.channelId);
       await ctx.send('Pong!');
     });
-    bot._processCommand({ channel_id: 'c1', content: '!ping' });
+    bot._processCommand({ channel_id: 'c1', content: '!ping', command: { name: 'ping', arguments: [] } });
     await new Promise((resolve) => setImmediate(resolve));
     await new Promise((resolve) => setImmediate(resolve));
     assert.deepEqual(seen, ['c1']);
@@ -259,11 +269,11 @@ test('bot REST authentication uses Bot scheme rather than user Bearer scheme', a
 });
 
 
-test('command prefix parsing splits on whitespace', async () => {
+test('command dispatch uses server-parsed command arguments', async () => {
   const bot = new Bot({ token: TOKEN, commandPrefix: '/' });
   let received;
   bot.command('ping', async (ctx) => { received = ctx.args; });
-  bot._processCommand({ channel_id: 'c1', content: '/ping one two' });
+  bot._processCommand({ channel_id: 'c1', content: '/ping one two', command: { name: 'ping', arguments: ['one', 'two'] } });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(received, ['one', 'two']);
 });
