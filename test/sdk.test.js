@@ -18,8 +18,8 @@ function server() {
     if (req.url === '/v1/users/peer_1') return res.end(JSON.stringify({ user: { id: 'peer_1', username: 'peer', bot: false } }));
     if (req.url === '/v1/users/@me') return res.end(JSON.stringify({ user: { id: 'bot_1', username: 'Shapes#1234', display_name: 'Shapes', bot: true, owner_id: 'owner_1', application_name: 'Shapes', server_count: 2, user_install_count: 1 } }));
     if (req.url === '/v1/channels/c1/messages' && req.method === 'POST') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ message: { id: 'm2', text: JSON.parse(body).content } }))); return; }
-    if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] }] }));
-    if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] } }));
+    if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm', title: 'Direct Message', members: [{ id: 'bot_1', bot: true }] }] }));
+    if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', title: 'Direct Message', members: [{ id: 'bot_1', bot: true }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
 
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
@@ -70,9 +70,12 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.discover()).name, 'Mountain API');
     assert.equal(await client.health(), true);
     assert.equal((await client.me()).type, 'bot');
-    await assert.rejects(client.user('peer_1'), /Bots may only read their own profile/);
-    assert.equal((await client.user('bot_1')).username, 'Shapes#1234');
-    assert.equal((await client.botProfile()).owner_id, 'owner_1');
+    assert.equal((await client.fetchUser('peer_1')).username, 'peer');
+    const currentUser = await client.fetchCurrentUser();
+    assert.equal(currentUser.bot, true);
+    assert.equal(currentUser.owner_id, 'owner_1');
+    assert.equal(currentUser.server_count, 2);
+    assert.equal((await client.createMessage('c1', 'hello from REST')).text, 'hello from REST');
     const channels = await client.channels();
     assert.equal(channels[0].id, 'c1');
     assert.deepEqual(channels[0].members, [{ id: 'bot_1' }]);
