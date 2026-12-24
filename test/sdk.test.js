@@ -19,6 +19,7 @@ function server() {
     if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] }] }));
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
+    if (req.url === '/v1/bot/profile') return res.end(JSON.stringify({ bot: { id: 'bot_1', owner_id: 'owner_1', name: 'Shapes', username: 'Shapes#1234', display_name: 'Shapes', server_count: 2, user_install_count: 3 } }));
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
     if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
     if (req.url === '/v1/auth/me') {
@@ -60,6 +61,7 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.me()).type, 'bot');
     await assert.rejects(client.user('peer_1'), /Bots may only read their own profile/);
     assert.equal((await client.user('bot_1')).username, 'Shapes#1234');
+    assert.equal((await client.botProfile()).owner_id, 'owner_1');
     const channels = await client.channels();
     assert.equal(channels[0].id, 'c1');
     assert.deepEqual(channels[0].members, [{ id: 'bot_1' }]);
