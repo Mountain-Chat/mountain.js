@@ -173,3 +173,31 @@ test('Bot loads MOUNTAIN_BOT_TOKEN from a project .env file', () => {
     fs.rmSync(temp, { recursive: true, force: true });
   }
 });
+
+
+
+test('Bot event listeners cannot crash the application', async () => {
+  const bot = new Bot(TOKEN);
+  const seen = [];
+  bot.on('messageCreate', () => { throw new Error('user listener failed'); });
+  bot.on('messageCreate', async () => { seen.push('continued'); });
+  bot.emit('messageCreate', { id: 'm1' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(seen, ['continued']);
+});
+
+
+test('Bot login uses the current-user REST route and event handlers register before connect', async () => {
+  const [s, base] = await server();
+  try {
+    const bot = new Bot({ token: TOKEN, baseUrl: base, WebSocket: FakeSocket });
+    const seen = [];
+    bot.on('ready', () => seen.push('ready'));
+    await bot.login();
+    assert.equal(bot.user.bot, true);
+    assert.deepEqual(seen, ['ready']);
+    bot.destroy();
+  } finally {
+    s.close();
+  }
+});
