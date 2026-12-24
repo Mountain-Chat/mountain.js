@@ -76,15 +76,15 @@ test('HTTP endpoints', async () => {
     assert.equal(currentUser.owner_id, 'owner_1');
     assert.equal(currentUser.server_count, 2);
     assert.equal((await client.createMessage('c1', 'hello from REST')).text, 'hello from REST');
-    const channels = await client.channels();
+    const channels = await client.fetchChannels();
     assert.equal(channels[0].id, 'c1');
     assert.deepEqual(channels[0].members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channels[0], false);
-    const channel = await client.channel('c1');
+    const channel = await client.fetchChannel('c1');
     assert.equal(channel.kind, 'dm');
     assert.deepEqual(channel.members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channel, false);
-    assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
+    assert.equal((await client.fetchMessages('c1', { limit: 20 }))[0].text, 'hello');
     assert.equal(await client.fetchCommandPrefix(), '/');
     assert.equal(await client.setCommandPrefix('!'), '!');
   } finally {
