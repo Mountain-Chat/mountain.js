@@ -25,9 +25,9 @@ function server() {
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
     if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
     if (req.url === '/v1/auth/me') {
-      if (req.headers.authorization !== `Bearer ${TOKEN}`) {
+      if (req.headers.authorization !== `Bot ${TOKEN}`) {
         res.statusCode = 401;
-        return res.end(JSON.stringify({ error: { code: 'unauthorized', message: 'A valid bearer token is required.' } }));
+        return res.end(JSON.stringify({ error: { code: 'unauthorized', message: 'A valid bot token is required.' } }));
       }
       return res.end(JSON.stringify({ id: 'bot_1', type: 'bot', scopes: ['identity:read'] }));
     }
@@ -245,4 +245,25 @@ test('Bot login registers listeners before connecting', async () => {
   } finally {
     s.close();
   }
+});
+
+
+test('bot REST authentication uses Bot scheme rather than user Bearer scheme', async () => {
+  const [s, base] = await server();
+  try {
+    const bot = new Bot(TOKEN, { baseUrl: base });
+    assert.equal((await bot.me()).type, 'bot');
+  } finally {
+    s.close();
+  }
+});
+
+
+test('command prefix parsing splits on whitespace', async () => {
+  const bot = new Bot({ token: TOKEN, commandPrefix: '/' });
+  let received;
+  bot.command('ping', async (ctx) => { received = ctx.args; });
+  bot._processCommand({ channel_id: 'c1', content: '/ping one two' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(received, ['one', 'two']);
 });
