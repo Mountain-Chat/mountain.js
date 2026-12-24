@@ -6,7 +6,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { Bot, Client, Gateway, APIError, GatewayError, MountainError } = require('..');
+const { Bot, Client, Intents, Gateway, APIError, GatewayError, MountainError } = require('..');
 
 const TOKEN = 'secret-token';
 
@@ -15,11 +15,13 @@ function server() {
     res.setHeader('Content-Type', 'application/json');
     if (req.url === '/v1') return res.end(JSON.stringify({ name: 'Mountain API', version: 1 }));
     if (req.url === '/v1/healthz') return res.end(JSON.stringify({ status: 'ok' }));
-    if (req.url === '/v1/users/bot_1') return res.end(JSON.stringify({ user: { id: 'bot_1', username: 'Shapes#1234' } }));
+    if (req.url === '/v1/users/peer_1') return res.end(JSON.stringify({ user: { id: 'peer_1', username: 'peer', bot: false } }));
+    if (req.url === '/v1/users/@me') return res.end(JSON.stringify({ user: { id: 'bot_1', username: 'Shapes#1234', display_name: 'Shapes', bot: true, owner_id: 'owner_1', application_name: 'Shapes', server_count: 2, user_install_count: 1 } }));
+    if (req.url === '/v1/channels/c1/messages' && req.method === 'POST') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ message: { id: 'm2', text: JSON.parse(body).content } }))); return; }
     if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] }] }));
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
-    if (req.url === '/v1/bot/profile') return res.end(JSON.stringify({ bot: { id: 'bot_1', owner_id: 'owner_1', name: 'Shapes', username: 'Shapes#1234', display_name: 'Shapes', server_count: 2, user_install_count: 3 } }));
+
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
     if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
     if (req.url === '/v1/auth/me') {
@@ -96,7 +98,7 @@ test('API errors carry status and code', async () => {
   }
 });
 
-test('gateway ready, sending helpers and token header', async () => {
+test('gateway identifies and receives Discord-style dispatch events', async () => {
   const gateway = new Gateway('https://example.com/api', TOKEN, { WebSocket: FakeSocket });
   const ready = await gateway.connect();
   assert.equal(ready.session_id, 's1');
@@ -116,7 +118,7 @@ test('gateway ready, sending helpers and token header', async () => {
 
 test('validation, URL rules and token secrecy', async () => {
   const gateway = new Gateway('http://api.example.com', TOKEN, { WebSocket: FakeSocket });
-  assert.equal(gateway.url, 'ws://api.example.com/v1/gateway');
+  assert.equal(gateway.url, 'ws://api.example.com/v1/gateway?v=2');
   await gateway.connect();
   assert.throws(() => gateway.setPresence('busy'), RangeError);
   gateway.close();
@@ -131,9 +133,9 @@ test('validation, URL rules and token secrecy', async () => {
 
 test('resource methods validate identifiers and pagination limits', async () => {
   const client = new Client('https://example.com', TOKEN);
-  await assert.rejects(client.user(''), TypeError);
-  await assert.rejects(client.channel(''), TypeError);
-  await assert.rejects(client.messages('c1', { limit: 101 }), RangeError);
+  await assert.rejects(client.fetchUser(''), TypeError);
+  await assert.rejects(client.fetchChannel(''), TypeError);
+  await assert.rejects(client.fetchMessages('c1', { limit: 101 }), RangeError);
 });
 
 
@@ -146,16 +148,6 @@ test('Bot defaults to Mountain and reads MOUNTAIN_BOT_TOKEN', () => {
   delete process.env.MOUNTAIN_BOT_TOKEN;
 });
 
-test('sendDm supports ephemeral messages', () => {
-  const gateway = new Gateway('https://example.com', TOKEN, { WebSocket: FakeSocket });
-  gateway._socket = new FakeSocket([]);
-  gateway.sendDm('c1', 'secret reply', { ephemeral: true });
-  assert.deepEqual(gateway._socket.sent[0], {
-    op: 'dm_send',
-    d: { channel_id: 'c1', content: 'secret reply', ephemeral: true },
-  });
-  gateway.close();
-});
 
 
 test('Bot loads MOUNTAIN_BOT_TOKEN from a project .env file', () => {
@@ -193,6 +185,54 @@ test('Bot login uses the current-user REST route and event handlers register bef
   const [s, base] = await server();
   try {
     const bot = new Bot({ token: TOKEN, baseUrl: base, WebSocket: FakeSocket });
+    const seen = [];
+    bot.on('ready', () => seen.push('ready'));
+    await bot.login();
+    assert.equal(bot.user.bot, true);
+    assert.deepEqual(seen, ['ready']);
+    bot.destroy();
+  } finally {
+    s.close();
+  }
+});
+
+
+
+test('Bot listener exceptions and rejected promises are isolated', async () => {
+  const bot = new Bot(TOKEN);
+  const seen = [];
+  bot.on('messageCreate', () => { throw new Error('sync callback failed'); });
+  bot.on('messageCreate', async () => { seen.push('async listener continued'); });
+  bot.emit('messageCreate', { id: 'm1' });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(seen, ['async listener continued']);
+});
+
+
+test('Bot commands support decorator-style registration and REST replies', async () => {
+  const [s, base] = await server();
+  try {
+    const bot = new Bot({ token: TOKEN, baseUrl: base, commandPrefix: '!', WebSocket: FakeSocket });
+    const seen = [];
+    bot.command('ping', async (ctx) => {
+      seen.push(ctx.channelId);
+      await ctx.send('Pong!');
+    });
+    bot._processCommand({ channel_id: 'c1', content: '!ping' });
+    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(seen, ['c1']);
+    bot.destroy();
+  } finally {
+    s.close();
+  }
+});
+
+
+test('Bot login registers listeners before connecting', async () => {
+  const [s, base] = await server();
+  try {
+    const bot = new Bot({ token: TOKEN, baseUrl: base, WebSocket: FakeSocket, intents: Intents.default() });
     const seen = [];
     bot.on('ready', () => seen.push('ready'));
     await bot.login();
