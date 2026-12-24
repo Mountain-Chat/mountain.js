@@ -277,3 +277,17 @@ test('command dispatch uses server-parsed command arguments', async () => {
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(received, ['one', 'two']);
 });
+
+
+test('Bot.setPresence delegates to its active gateway', () => {
+  const bot = new Bot(TOKEN);
+  const updates = [];
+  bot._gateway = {
+    ready: { session_id: 'session_1' },
+    setPresence(status) { updates.push(status); },
+  };
+  bot.setPresence('idle');
+  assert.deepEqual(updates, ['idle']);
+  bot._gateway = null;
+  assert.throws(() => bot.setPresence('online'), MountainError);
+});
