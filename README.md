@@ -53,14 +53,9 @@ const bot = new Bot({ token: process.env.MOUNTAIN_BOT_TOKEN, baseUrl: 'https://c
 ## API helpers
 
 - `bot.discover()`, `bot.health()`, `bot.me()`
-- `bot.user(userId)`
-- `bot.channels()`, `bot.channel(channelId)`, `bot.messages(channelId, { limit: 50 })`
-- `bot.commandPrefix()` reads the current prefix; `bot.commandPrefix('!')` updates it.
-  The default prefix is `/`.
-
-HTTP methods return promises, as is idiomatic in JavaScript. The WebSocket gateway
-automatically sends heartbeats and emits `event` plus an event named after each opcode.
-
+- `bot.user(userId)` (a bot token may read only its own profile)
+- `bot.botProfile()` returns the bot ID, owner ID, name, username, display name, server count, and user-install count.
+- `bot.channels()`, `bot.channel(channelId)`, `bot.messages(channelId, { limit: 50 })
 ## Messages and commands
 
 ```js
