@@ -44,6 +44,7 @@ test('callback errors are posted to the bot log endpoint', async () => {
       return new Response(JSON.stringify({ logged: true }), { status: 201 });
     },
   });
+  bot.user = { id: 'bot_1' };
   bot._reportCallbackError(new Error('handler failed'), 'command');
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.match(captured.url, /bot\/logs$/);
