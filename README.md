@@ -72,6 +72,8 @@ promises are logged and isolated so they cannot crash the host process.
 all currently supported groups. You can pass an integer bitfield or an Intents
 instance in the constructor.
 
+The client retries transient API login and gateway connection failures with backoff. Listener exceptions and rejected promises are logged and isolated.
+
 ## Development
 
 ```sh
