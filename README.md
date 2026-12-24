@@ -1,7 +1,8 @@
 # mountain.js
 
-The official JavaScript SDK for [Mountain](https://mountain.rustdactyl.tech). Requires
-Node.js 22 or newer.
+The official JavaScript bot SDK for [Mountain](https://mountain.rustdactyl.tech).
+It provides an EventEmitter-based client, Discord-style gateway events, REST
+resource methods, intents, and prefix commands.
 
 ## Install
 
@@ -9,8 +10,7 @@ Node.js 22 or newer.
 npm install @mountain-chat/mountain.js
 ```
 
-The SDK loads `MOUNTAIN_BOT_TOKEN` from the process environment or a local `.env`
-file automatically with dotenv. Keep `.env` out of version control.
+Store your token in `.env` (never commit it):
 
 ```dotenv
 MOUNTAIN_BOT_TOKEN=mtc_your_bot_token
@@ -19,77 +19,64 @@ MOUNTAIN_BOT_TOKEN=mtc_your_bot_token
 ## Quick start
 
 ```js
-const { Bot } = require('@mountain-chat/mountain.js');
+const { Bot, Intents } = require('@mountain-chat/mountain.js');
 
-const bot = new Bot(); // reads MOUNTAIN_BOT_TOKEN automatically
-
-bot.on('command_message', (message) => {
-  console.log(message.command.name, message.command.arguments);
+const bot = new Bot({
+  intents: Intents.default(),
+  commandPrefix: '!',
 });
 
-async function main() {
-  console.log(await bot.me());
-  console.log(await bot.channels());
-  await bot.connect();
-  bot.sendMessage('GROUP_CHANNEL_ID', 'Hello in a group!');
-  bot.sendDm('INSTALLED_BOT_DM_ID', 'Hello in a private DM!');
-}
-main().catch(console.error);
+bot.on('ready', (user) => {
+  console.log('Logged in as', user.actor?.id);
+});
+
+bot.command('ping', async (ctx) => {
+  await ctx.send('Pong!');
+});
+
+bot.on('messageCreate', (message) => {
+  console.log(message.text || message.content);
+});
+
+bot.on('error', (error) => {
+  console.error('Mountain bot error:', error);
+});
+
+bot.login().catch((error) => {
+  console.error('Could not log in:', error);
+});
 ```
 
-Pass a token explicitly when preferred:
+## REST resources
 
-```js
-const bot = new Bot('mtc_your_bot_token');
-```
+- `await bot.fetchCurrentUser()`
+- `await bot.fetchChannels()`
+- `await bot.fetchChannel(channelId)`
+- `await bot.fetchMessages(channelId, { limit: 50 })`
+- `await bot.createMessage(channelId, 'Hello')`
 
-The default API address is `https://mountain.rustdactyl.tech`. For a self-hosted or
-development server, override it:
+`sendMessage()` and `sendDm()` are aliases for REST message creation. The API
+checks channel membership and permissions. The bot current-user response is
+limited to the bot ID, username, display name, owner ID, application name, and
+server/user installation counts; it does not expose arbitrary human profiles.
 
-```js
-const bot = new Bot({ token: process.env.MOUNTAIN_BOT_TOKEN, baseUrl: 'https://chat.example.com/api' });
-```
+## Gateway and events
 
-## API helpers
+The SDK uses Discord-style Hello, Identify, Dispatch, Heartbeat, and Heartbeat
+ACK opcodes. Gateway events are emitted as camelCase names such as
+`messageCreate`, `messageUpdate`, `presenceUpdate`, and `typingStart`.
+Reconnects use backoff. Synchronous listener exceptions and rejected listener
+promises are logged and isolated so they cannot crash the host process.
 
-- `bot.discover()`, `bot.health()`, `bot.me()`
-- `bot.user(userId)` (a bot token may read only its own profile)
-- `bot.botProfile()` returns the bot ID, owner ID, name, username, display name, server count, and user-install count.
-- `bot.channels()`, `bot.channel(channelId)`, `bot.messages(channelId, { limit: 50 })
-## Messages and commands
-
-```js
-await bot.connect();
-bot.sendMessage('GROUP_CHANNEL_ID', 'A group message');
-bot.sendDm('INSTALLED_BOT_DM_ID', 'A direct message');
-bot.sendDm('INSTALLED_BOT_DM_ID', 'A private ephemeral response', { ephemeral: true });
-```
-
-Ephemeral messages are delivered only to the other DM participant and are not stored in
-message history. Events include `expires_at`; recipient clients should remove the message
-when it expires (15 minutes after delivery). Attachments are not currently supported.
-
-Messages beginning with the configured command prefix are emitted as `command_message`
-events with parsed `command.name`, `command.arguments`, and `command.prefix` fields.
-The default prefix is `/`; use `await bot.commandPrefix('!')` to choose another prefix.
-
-Use `sendMessage` for group conversations and `sendDm` for one-to-one DMs. Bots may DM only users who installed them for personal use. Bots cannot send unsolicited
-direct messages. Server-installed bots follow the server's channel permissions.
-
-## Errors and security
-
-Errors derive from `MountainError`: `APIError` exposes `status` and `code`;
-`GatewayError` describes gateway failures. The SDK never prints bearer tokens.
+`Intents.default()` enables the standard event groups; `Intents.all()` enables
+all currently supported groups. You can pass an integer bitfield or an Intents
+instance in the constructor.
 
 ## Development
 
 ```sh
 npm test
 ```
-
-## Publishing
-
-Releases are published by the GitHub release workflow using npm trusted publishing.
 
 ## License
 
