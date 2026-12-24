@@ -85,3 +85,11 @@ npm test
 ## License
 
 MIT
+
+### Bot presence
+
+While the bot is connected, update its visible presence with:
+
+```js
+bot.setPresence('idle'); // online, idle, dnd, or invisible
+```
