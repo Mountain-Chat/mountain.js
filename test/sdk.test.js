@@ -85,8 +85,8 @@ test('HTTP endpoints', async () => {
     assert.deepEqual(channel.members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channel, false);
     assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
-    assert.equal(await client.commandPrefix(), '/');
-    assert.equal(await client.commandPrefix('!'), '!');
+    assert.equal(await client.fetchCommandPrefix(), '/');
+    assert.equal(await client.setCommandPrefix('!'), '!');
   } finally {
     s.close();
   }
