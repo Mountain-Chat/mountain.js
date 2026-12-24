@@ -27,7 +27,7 @@ const bot = new Bot({
 });
 
 bot.on('ready', (user) => {
-  console.log('Logged in as', user.actor?.id);
+  console.log('Logged in as', bot.user?.name || user.actor?.id);
 });
 
 bot.command('ping', async (ctx) => {
@@ -56,9 +56,10 @@ bot.login().catch((error) => {
 - `await bot.createMessage(channelId, 'Hello')`
 
 Message creation uses the single REST method `createMessage()`. The API
-checks channel membership and permissions. The bot current-user response is
-limited to the bot ID, username, display name, owner ID, application name, and
-server/user installation counts; it does not expose arbitrary human profiles.
+checks channel membership and permissions. Bot HTTP requests authenticate with
+`Authorization: Bot <token>` (not the user `Bearer` scheme). Bot profile reads
+are limited to users who installed the bot personally or belong to a server
+where it is installed.
 
 ## Gateway and events
 
