@@ -78,11 +78,11 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.createMessage('c1', 'hello from REST')).text, 'hello from REST');
     const channels = await client.channels();
     assert.equal(channels[0].id, 'c1');
-    assert.deepEqual(channels[0].members, [{ id: 'bot_1' }]);
+    assert.deepEqual(channels[0].members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channels[0], false);
     const channel = await client.channel('c1');
     assert.equal(channel.kind, 'dm');
-    assert.deepEqual(channel.members, [{ id: 'bot_1' }]);
+    assert.deepEqual(channel.members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channel, false);
     assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
     assert.equal(await client.commandPrefix(), '/');
