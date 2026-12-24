@@ -31,7 +31,7 @@ bot.on('ready', (user) => {
 });
 
 bot.command('ping', async (ctx) => {
-  await ctx.send('Pong!');
+  await ctx.reply('Pong!');
 });
 
 bot.on('messageCreate', (message) => {
@@ -73,7 +73,8 @@ promises are logged and isolated so they cannot crash the host process.
 all currently supported groups. You can pass an integer bitfield or an Intents
 instance in the constructor.
 
-The client retries transient API login and gateway connection failures with backoff. Listener exceptions and rejected promises are logged and isolated.
+The client publishes registered commands to Mountain when it logs in, so they appear in channel autocomplete with the bot name. Callback exceptions and rejected listener promises are logged locally and sent to the bot's private runtime log in the developer portal. Use `ctx.reply()` to create a reply that visibly references the original message.
+The client retries transient API login and gateway connection failures with backoff.
 
 ## Development
 
