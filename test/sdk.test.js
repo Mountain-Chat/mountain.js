@@ -15,9 +15,9 @@ function server() {
     res.setHeader('Content-Type', 'application/json');
     if (req.url === '/v1') return res.end(JSON.stringify({ name: 'Mountain API', version: 1 }));
     if (req.url === '/v1/healthz') return res.end(JSON.stringify({ status: 'ok' }));
-    if (req.url === '/v1/users/peer_1') return res.end(JSON.stringify({ user: { id: 'peer_1', username: 'peer' } }));
-    if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm' }] }));
-    if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm' } }));
+    if (req.url === '/v1/users/bot_1') return res.end(JSON.stringify({ user: { id: 'bot_1', username: 'Shapes#1234' } }));
+    if (req.url === '/v1/channels') return res.end(JSON.stringify({ channels: [{ id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] }] }));
+    if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', peer_id: 'peer_1', members: [{ id: 'bot_1' }, { id: 'peer_1', username: 'peer' }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
     if (req.url === '/v1/bot' && req.method === 'GET') return res.end(JSON.stringify({ command_prefix: '/' }));
     if (req.url === '/v1/bot' && req.method === 'PATCH') { let body=''; req.on('data', chunk => body += chunk); req.on('end', () => res.end(JSON.stringify({ command_prefix: JSON.parse(body).command_prefix }))); return; }
@@ -58,9 +58,16 @@ test('HTTP endpoints', async () => {
     assert.equal((await client.discover()).name, 'Mountain API');
     assert.equal(await client.health(), true);
     assert.equal((await client.me()).type, 'bot');
-    assert.equal((await client.user('peer_1')).username, 'peer');
-    assert.equal((await client.channels())[0].id, 'c1');
-    assert.equal((await client.channel('c1')).kind, 'dm');
+    await assert.rejects(client.user('peer_1'), /Bots may only read their own profile/);
+    assert.equal((await client.user('bot_1')).username, 'Shapes#1234');
+    const channels = await client.channels();
+    assert.equal(channels[0].id, 'c1');
+    assert.deepEqual(channels[0].members, [{ id: 'bot_1' }]);
+    assert.equal('peer_id' in channels[0], false);
+    const channel = await client.channel('c1');
+    assert.equal(channel.kind, 'dm');
+    assert.deepEqual(channel.members, [{ id: 'bot_1' }]);
+    assert.equal('peer_id' in channel, false);
     assert.equal((await client.messages('c1', { limit: 20 }))[0].text, 'hello');
     assert.equal(await client.commandPrefix(), '/');
     assert.equal(await client.commandPrefix('!'), '!');
