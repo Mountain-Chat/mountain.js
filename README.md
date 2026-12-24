@@ -55,7 +55,7 @@ bot.login().catch((error) => {
 - `await bot.fetchMessages(channelId, { limit: 50 })`
 - `await bot.createMessage(channelId, 'Hello')`
 
-`sendMessage()` and `sendDm()` are aliases for REST message creation. The API
+Message creation uses the single REST method `createMessage()`. The API
 checks channel membership and permissions. The bot current-user response is
 limited to the bot ID, username, display name, owner ID, application name, and
 server/user installation counts; it does not expose arbitrary human profiles.
