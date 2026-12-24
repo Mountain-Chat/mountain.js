@@ -44,13 +44,22 @@ class FakeSocket {
     this.sent = [];
     this.handlers = {};
     FakeSocket.last = this;
-    setImmediate(() => this.emit('message', { data: JSON.stringify({ op: 'ready', d: { session_id: 's1', heartbeat_interval: 30000 } }) }));
+    setImmediate(() => this.emit('message', { data: JSON.stringify({ op: 10, d: { heartbeat_interval: 30000 } }) }));
   }
   addEventListener(name, fn) { (this.handlers[name] ||= []).push(fn); }
   emit(name, payload) { (this.handlers[name] || []).forEach((fn) => fn(payload)); }
-  send(text) { this.sent.push(JSON.parse(text)); }
+  send(text) {
+    const frame = JSON.parse(text);
+    this.sent.push(frame);
+    if (frame.op === 2) {
+      setImmediate(() => this.emit('message', { data: JSON.stringify({
+        op: 0, t: 'READY', s: 1, d: { session_id: 's1', actor: { id: 'bot_1', type: 'bot' } },
+      }) }));
+    }
+  }
   close() { this.readyState = 3; this.emit('close', {}); }
 }
+
 
 test('HTTP endpoints', async () => {
   const [s, base] = await server();
@@ -91,21 +100,16 @@ test('gateway ready, sending helpers and token header', async () => {
   const gateway = new Gateway('https://example.com/api', TOKEN, { WebSocket: FakeSocket });
   const ready = await gateway.connect();
   assert.equal(ready.session_id, 's1');
-  assert.equal(FakeSocket.last.url, 'wss://example.com/api/v1/gateway');
-  assert.equal(FakeSocket.last.options.headers.Authorization, `Bearer ${TOKEN}`);
-  gateway.sendDm('c1', '  hi  ', { ephemeral: true });
-  gateway.typingStart('c1');
+  assert.equal(FakeSocket.last.url, 'wss://example.com/api/v1/gateway?v=2');
+  assert.equal(FakeSocket.last.sent[0].op, 2);
+  assert.equal(FakeSocket.last.sent[0].d.token, TOKEN);
   gateway.setPresence('idle');
-  gateway.sendMessage('group_1', 'group message', { ephemeral: true });
-  assert.deepEqual(FakeSocket.last.sent, [
-    { op: 'dm_send', d: { channel_id: 'c1', content: 'hi', ephemeral: true } },
-    { op: 'typing_start', d: { channel_id: 'c1' } },
-    { op: 'presence_update', d: { status: 'idle' } },
-    { op: 'message_send', d: { channel_id: 'group_1', content: 'group message', ephemeral: true } },
-  ]);
+  assert.deepEqual(FakeSocket.last.sent[1], { op: 3, d: { status: 'idle' } });
   const seen = [];
-  gateway.on('dm_message', (d) => seen.push(d));
-  FakeSocket.last.emit('message', { data: JSON.stringify({ op: 'dm_message', d: { content: 'yo' } }) });
+  gateway.on('MESSAGE_CREATE', (d) => seen.push(d));
+  FakeSocket.last.emit('message', { data: JSON.stringify({
+    op: 0, t: 'MESSAGE_CREATE', s: 2, d: { content: 'yo' },
+  }) });
   assert.deepEqual(seen, [{ content: 'yo' }]);
   gateway.close();
 });
@@ -114,8 +118,6 @@ test('validation, URL rules and token secrecy', async () => {
   const gateway = new Gateway('http://api.example.com', TOKEN, { WebSocket: FakeSocket });
   assert.equal(gateway.url, 'ws://api.example.com/v1/gateway');
   await gateway.connect();
-  assert.throws(() => gateway.sendDm('c1', '   '), RangeError);
-  assert.throws(() => gateway.sendDm('c1', 'x'.repeat(4001)), RangeError);
   assert.throws(() => gateway.setPresence('busy'), RangeError);
   gateway.close();
   for (const bad of ['ftp://x', 'https://u:p@example.com', 'https://x.com/?a=1']) {
