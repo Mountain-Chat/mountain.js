@@ -1,8 +1,6 @@
 # mountain.js
 
-The official JavaScript bot SDK for [Mountain](https://mountain.rustdactyl.tech).
-It provides an EventEmitter-based client, Discord-style gateway events, REST
-resource methods, intents, and prefix commands.
+The official JavaScript SDK for [Mountain](https://mountain.rustdactyl.tech). It includes the bot gateway client and a server-side OAuth2 client for third-party applications.
 
 ## Install
 
@@ -10,76 +8,51 @@ resource methods, intents, and prefix commands.
 npm install @mountain-chat/mountain.js
 ```
 
-Store your token in `.env` (never commit it):
+## User OAuth2 (Login with Mountain)
 
-```dotenv
-MOUNTAIN_BOT_TOKEN=mtc_your_bot_token
+Register an exact HTTPS redirect URL in the Developer Portal. Keep the client secret on your server; do not bundle it into browser JavaScript. Mountain uses authorization code + S256 PKCE. The current user scope is `identify`.
+
+```js
+const { OAuth2Client } = require('@mountain-chat/mountain.js');
+const crypto = require('node:crypto');
+
+const oauth = new OAuth2Client(process.env.MOUNTAIN_CLIENT_ID, process.env.MOUNTAIN_CLIENT_SECRET);
+const state = crypto.randomBytes(32).toString('base64url');
+const { url, codeVerifier } = oauth.authorizationUrl(
+  'https://example.com/auth/mountain/callback',
+  { state, scopes: ['identify'] },
+);
+
+// Store state and codeVerifier in the user's server-side session, then redirect to url.
+
+// In the callback, compare the returned state with the session before exchanging code.
+const tokens = await oauth.exchangeCode(
+  callbackUrl.searchParams.get('code'),
+  'https://example.com/auth/mountain/callback',
+  { codeVerifier: session.codeVerifier },
+);
+const user = await oauth.fetchCurrentUser(tokens.access_token);
+
+// Refresh tokens rotate: always persist the new refresh_token.
+const refreshed = await oauth.refresh(tokens.refresh_token);
+
+// Revoke the access/refresh pair when the user disconnects.
+await oauth.revoke(refreshed.access_token);
 ```
 
-## Quick start
+The authorization helper returns the URL and generated PKCE verifier. Validate the callback state before exchanging the code. Access tokens expire after one hour; refresh tokens rotate on use. Never store client secrets or tokens in frontend code or source control.
+
+## Bot quick start
+
+Bot tokens are separate from user OAuth Bearer tokens.
 
 ```js
 const { Bot, Intents } = require('@mountain-chat/mountain.js');
 
-const bot = new Bot({
-  intents: Intents.default(),
-  commandPrefix: '!',
-});
-
-bot.on('ready', (user) => {
-  console.log('Logged in as', bot.user?.name || user.actor?.id);
-});
-
-bot.command('ping', async (ctx) => {
-  await ctx.reply('Pong!');
-});
-
-bot.on('messageCreate', (message) => {
-  console.log(message.text || message.content);
-});
-
-bot.on('error', (error) => {
-  console.error('Mountain bot error:', error);
-});
-
-bot.login().catch((error) => {
-  console.error('Could not log in:', error);
-});
-```
-
-## REST resources
-
-- `await bot.fetchCurrentUser()`
-- `await bot.fetchChannels()`
-- `await bot.fetchChannel(channelId)`
-- `await bot.fetchMessages(channelId, { limit: 50 })`
-- `await bot.createMessage(channelId, 'Hello')`
-
-Message creation uses the single REST method `createMessage()`. The API
-checks channel membership and permissions. Bot HTTP requests authenticate with
-`Authorization: Bot <token>` (not the user `Bearer` scheme). Bot profile reads
-are limited to users who installed the bot personally or belong to a server
-where it is installed.
-
-## Gateway and events
-
-The SDK uses Discord-style Hello, Identify, Dispatch, Heartbeat, and Heartbeat
-ACK opcodes. Gateway events are emitted as camelCase names such as
-`messageCreate`, `messageUpdate`, `presenceUpdate`, and `typingStart`.
-Reconnects use backoff. Synchronous listener exceptions and rejected listener
-promises are logged and isolated so they cannot crash the host process.
-
-`Intents.default()` enables the standard event groups; `Intents.all()` enables
-all currently supported groups. You can pass an integer bitfield or an Intents
-instance in the constructor.
-
-The client publishes registered commands to Mountain when it logs in, so they appear in channel autocomplete with the bot name. Callback exceptions and rejected listener promises are logged locally and sent to the bot's private runtime log in the developer portal. Use `ctx.reply()` to create a reply that visibly references the original message.
-The client retries transient API login and gateway connection failures with backoff.
-
-## Development
-
-```sh
-npm test
+const bot = new Bot({ intents: Intents.default(), commandPrefix: '!' });
+bot.on('ready', (user) => console.log('Logged in as', user.actor?.id));
+bot.command('ping', async (ctx) => ctx.reply('Pong!'));
+bot.login();
 ```
 
 ## License
