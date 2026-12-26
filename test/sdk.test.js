@@ -291,3 +291,31 @@ test('Bot.setPresence delegates to its active gateway', () => {
   bot._gateway = null;
   assert.throws(() => bot.setPresence('online'), MountainError);
 });
+
+
+test('command registration syncs optional Discord-style option metadata', async () => {
+  const bot = new Bot(TOKEN);
+  const captured = [];
+  bot.command('lookup', 'Find a record', [{
+    type: 3, name: 'query', description: 'Text to search', required: true,
+  }])((context) => context.args);
+  bot.command('ping', 'Legacy command', () => {});
+  bot.request = async (method, path, body) => {
+    captured.push({ method, path, body });
+    return { registered: body.commands.length };
+  };
+  await bot._syncCommands();
+  assert.equal(captured[0].method, 'PUT');
+  assert.equal(captured[0].path, 'bot/commands');
+  const commands = Object.fromEntries(captured[0].body.commands.map((item) => [item.name, item]));
+  assert.deepEqual(commands.lookup.options, [{
+    type: 3, name: 'query', description: 'Text to search', required: true,
+  }]);
+  assert.deepEqual(commands.ping.options, []);
+});
+
+test('command registration validates option metadata', () => {
+  const bot = new Bot(TOKEN);
+  assert.throws(() => bot.command('lookup', 'Find', [{ name: 'x'.repeat(33) }]), TypeError);
+  assert.throws(() => bot.command('lookup', 'Find', Array.from({ length: 26 }, (_, i) => ({ name: `arg${i}` }))), RangeError);
+});
