@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Add `Bot.fetchCommands()` to inspect the command definitions registered for the authenticated bot.
+- Preserve the existing 0.7.0 client, gateway, and command APIs.
+
+
 ## 0.4.0
 
 - Add the beginner-friendly `Bot()` interface and keep `Client` as a compatibility alias.
