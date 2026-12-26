@@ -1,6 +1,6 @@
 {
   "name": "@mountain-chat/mountain.js",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "An easy-to-use JavaScript SDK for Mountain Chat",
   "maintainers": [
     {
