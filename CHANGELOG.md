@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Add optional Discord-style command option metadata while keeping existing command registration compatible.
+- Preserve the 0.7.0 HTTP, gateway, and event APIs.
+
+
 ## 0.4.0
 
 - Add the beginner-friendly `Bot()` interface and keep `Client` as a compatibility alias.
