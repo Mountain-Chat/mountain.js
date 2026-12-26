@@ -55,6 +55,10 @@ bot.command('ping', async (ctx) => ctx.reply('Pong!'));
 bot.login();
 ```
 
+## Bot REST resources
+
+The SDK registers the commands declared with `bot.command(...)` when the bot logs in. Inspect the server-side catalog with `await bot.fetchCommands()`. Bot REST requests use `Authorization: Bot <token>` and the gateway uses the same token in its Identify payload over the WebSocket.
+
 ## License
 
 MIT
