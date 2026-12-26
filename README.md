@@ -52,8 +52,12 @@ const { Bot, Intents } = require('@mountain-chat/mountain.js');
 const bot = new Bot({ intents: Intents.default(), commandPrefix: '!' });
 bot.on('ready', (user) => console.log('Logged in as', user.actor?.id));
 bot.command('ping', async (ctx) => ctx.reply('Pong!'));
-bot.login();
+bot.login().catch(console.error);
 ```
+
+## Bot REST resources
+
+The SDK registers the commands declared with `bot.command(...)` when the bot logs in. Inspect the server-side catalog with `await bot.fetchCommands()`. Bot REST requests use `Authorization: Bot <token>` and the gateway uses the same token in its Identify payload over the WebSocket.
 
 ## License
 

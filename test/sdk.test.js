@@ -291,3 +291,28 @@ test('Bot.setPresence delegates to its active gateway', () => {
   bot._gateway = null;
   assert.throws(() => bot.setPresence('online'), MountainError);
 });
+
+
+test('fetchCommands reads the bot command catalog with Bot authorization', async () => {
+  const calls = [];
+  const payload = { commands: [{ name: 'ping', description: 'Check the bot', options: [] }] };
+  const bot = new Bot({
+    token: TOKEN,
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: new Headers(),
+        json: async () => payload,
+      };
+    },
+  });
+  assert.deepEqual(await bot.fetchCommands(), payload.commands);
+  assert.equal(calls[0].options.headers.Authorization, `Bot ${TOKEN}`);
+});
+
+
+test('Bot accepts the prefix configuration alias', () => {
+  assert.equal(new Bot({ token: TOKEN, prefix: '!' }).commandPrefix, '!');
+});
