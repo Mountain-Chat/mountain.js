@@ -311,3 +311,8 @@ test('fetchCommands reads the bot command catalog with Bot authorization', async
   assert.deepEqual(await bot.fetchCommands(), payload.commands);
   assert.equal(calls[0].options.headers.Authorization, `Bot ${TOKEN}`);
 });
+
+
+test('Bot accepts the prefix configuration alias', () => {
+  assert.equal(new Bot({ token: TOKEN, prefix: '!' }).commandPrefix, '!');
+});
