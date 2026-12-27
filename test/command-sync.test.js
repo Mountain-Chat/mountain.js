@@ -51,3 +51,51 @@ test('callback errors are posted to the bot log endpoint', async () => {
   assert.equal(captured.body.level, 'error');
   assert.match(captured.body.message, /handler failed/);
 });
+
+test('command option metadata is synchronized and legacy commands stay compatible', async () => {
+  let captured;
+  const bot = new Bot({
+    token: 'mtc_test_token',
+    fetch: async (_url, options) => {
+      captured = JSON.parse(options.body);
+      return new Response(JSON.stringify({ registered: captured.commands.length }), { status: 200 });
+    },
+  });
+  bot.command('lookup', 'Find a record', async () => {}, [
+    { type: 3, name: 'query', description: 'Text to search', required: true },
+  ]);
+  bot.command('ping', 'Legacy command', async () => {});
+  await bot._syncCommands();
+  assert.deepEqual(captured.commands, [
+    { name: 'lookup', description: 'Find a record', options: [
+      { type: 3, name: 'query', description: 'Text to search', required: true },
+    ] },
+    { name: 'ping', description: 'Legacy command', options: [] },
+  ]);
+});
+
+test('decorator-style command options are supported and validated', async () => {
+  const bot = new Bot({ token: 'mtc_test_token' });
+  bot.command('lookup', 'Find a record', [{ type: 3, name: 'query', description: 'Search text' }])(
+    async () => {},
+  );
+  assert.equal(bot._commandOptions.get('lookup')[0].name, 'query');
+  assert.throws(() => bot.command('bad', 'Bad options', async () => {}, [{ name: 'x'.repeat(33) }]), TypeError);
+  assert.throws(() => bot.command('too-many', 'Too many', async () => {}, Array(26).fill({ name: 'x' })), RangeError);
+});
+
+test('fetchCommands returns the registered command catalog', async () => {
+  const bot = new Bot({
+    token: 'mtc_test_token',
+    fetch: async (url, options) => {
+      assert.match(String(url), /bot\\/commands$/);
+      assert.equal(options.method, 'GET');
+      return new Response(JSON.stringify({ commands: [
+        { name: 'lookup', description: 'Find a record', options: [] },
+      ] }), { status: 200 });
+    },
+  });
+  assert.deepEqual(await bot.fetchCommands(), [
+    { name: 'lookup', description: 'Find a record', options: [] },
+  ]);
+});
