@@ -88,7 +88,7 @@ test('fetchCommands returns the registered command catalog', async () => {
   const bot = new Bot({
     token: 'mtc_test_token',
     fetch: async (url, options) => {
-      assert.match(String(url), /bot\\/commands$/);
+      assert.match(String(url), /bot\/commands$/);
       assert.equal(options.method, 'GET');
       return new Response(JSON.stringify({ commands: [
         { name: 'lookup', description: 'Find a record', options: [] },
