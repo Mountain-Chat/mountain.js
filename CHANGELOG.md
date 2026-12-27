@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Add typed command option metadata to `Bot.command()` while preserving existing command registration signatures.
+- Add `Bot.fetchCommands()` to retrieve the bot's registered command catalog.
+- Keep existing HTTP, gateway, and OAuth2 APIs compatible.
+
+
 ## 0.4.0
 
 - Add the beginner-friendly `Bot()` interface and keep `Client` as a compatibility alias.
