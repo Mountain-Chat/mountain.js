@@ -55,6 +55,23 @@ bot.command('ping', async (ctx) => ctx.reply('Pong!'));
 bot.login();
 ```
 
+### Command options and discovery
+
+Register typed options when defining a command. Existing calls without options remain compatible.
+
+```js
+bot.command('lookup', 'Find a record', async (ctx) => {
+  await ctx.reply(`Searching for ${ctx.args[0]}`);
+}, [
+  { type: 3, name: 'query', description: 'Text to search', required: true },
+]);
+
+// Read the command catalog currently registered for this bot.
+const commands = await bot.fetchCommands();
+```
+
+The options array is sent to Mountain when the command catalog is synchronized. Each command supports up to 25 JSON-compatible option definitions.
+
 ## License
 
 MIT
