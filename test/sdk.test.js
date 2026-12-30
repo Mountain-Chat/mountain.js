@@ -22,6 +22,7 @@ function server() {
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', title: 'Direct Message', members: [{ id: 'bot_1', bot: true }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
 
+    if (req.url === '/v1/bot/commands' && req.method === 'GET') return res.end(JSON.stringify({ commands: [{ name: 'ping', description: 'Check status', options: [] }] }));
     if (req.url === '/v1/bot/commands' && req.method === 'PUT') {
       let body = ''; req.on('data', chunk => body += chunk);
       req.on('end', () => res.end(JSON.stringify({ registered: JSON.parse(body).commands.length })));
@@ -95,6 +96,7 @@ test('HTTP endpoints', async () => {
     assert.deepEqual(channel.members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channel, false);
     assert.equal((await client.fetchMessages('c1', { limit: 20 }))[0].text, 'hello');
+    assert.deepEqual(await client.fetchCommands(), [{ name: 'ping', description: 'Check status', options: [] }]);
     assert.equal(await client.fetchCommandPrefix(), '/');
     assert.equal(await client.setCommandPrefix('!'), '!');
   } finally {
