@@ -317,6 +317,8 @@ test('fetchCommands reads the bot command catalog with Bot authorization', async
 
 test('Bot accepts the prefix configuration alias', () => {
   assert.equal(new Bot({ token: TOKEN, prefix: '!' }).commandPrefix, '!');
+});
+
 test('command registration syncs optional Discord-style option metadata', async () => {
   const bot = new Bot(TOKEN);
   const captured = [];
