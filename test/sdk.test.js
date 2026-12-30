@@ -22,6 +22,7 @@ function server() {
     if (req.url === '/v1/channels/c1') return res.end(JSON.stringify({ channel: { id: 'c1', kind: 'dm', title: 'Direct Message', members: [{ id: 'bot_1', bot: true }] } }));
     if (req.url === '/v1/channels/c1/messages?limit=20') return res.end(JSON.stringify({ messages: [{ id: 'm1', text: 'hello' }], limit: 20, has_more: false }));
 
+    if (req.url === '/v1/bot/commands' && req.method === 'GET') return res.end(JSON.stringify({ commands: [{ name: 'ping', description: 'Check status', options: [] }] }));
     if (req.url === '/v1/bot/commands' && req.method === 'PUT') {
       let body = ''; req.on('data', chunk => body += chunk);
       req.on('end', () => res.end(JSON.stringify({ registered: JSON.parse(body).commands.length })));
@@ -95,6 +96,7 @@ test('HTTP endpoints', async () => {
     assert.deepEqual(channel.members, [{ id: 'bot_1', bot: true }]);
     assert.equal('peer_id' in channel, false);
     assert.equal((await client.fetchMessages('c1', { limit: 20 }))[0].text, 'hello');
+    assert.deepEqual(await client.fetchCommands(), [{ name: 'ping', description: 'Check status', options: [] }]);
     assert.equal(await client.fetchCommandPrefix(), '/');
     assert.equal(await client.setCommandPrefix('!'), '!');
   } finally {
@@ -315,4 +317,29 @@ test('fetchCommands reads the bot command catalog with Bot authorization', async
 
 test('Bot accepts the prefix configuration alias', () => {
   assert.equal(new Bot({ token: TOKEN, prefix: '!' }).commandPrefix, '!');
+test('command registration syncs optional Discord-style option metadata', async () => {
+  const bot = new Bot(TOKEN);
+  const captured = [];
+  bot.command('lookup', 'Find a record', [{
+    type: 3, name: 'query', description: 'Text to search', required: true,
+  }])((context) => context.args);
+  bot.command('ping', 'Legacy command', () => {});
+  bot.request = async (method, path, body) => {
+    captured.push({ method, path, body });
+    return { registered: body.commands.length };
+  };
+  await bot._syncCommands();
+  assert.equal(captured[0].method, 'PUT');
+  assert.equal(captured[0].path, 'bot/commands');
+  const commands = Object.fromEntries(captured[0].body.commands.map((item) => [item.name, item]));
+  assert.deepEqual(commands.lookup.options, [{
+    type: 3, name: 'query', description: 'Text to search', required: true,
+  }]);
+  assert.deepEqual(commands.ping.options, []);
+});
+
+test('command registration validates option metadata', () => {
+  const bot = new Bot(TOKEN);
+  assert.throws(() => bot.command('lookup', 'Find', [{ name: 'x'.repeat(33) }]), TypeError);
+  assert.throws(() => bot.command('lookup', 'Find', Array.from({ length: 26 }, (_, i) => ({ name: `arg${i}` }))), RangeError);
 });
